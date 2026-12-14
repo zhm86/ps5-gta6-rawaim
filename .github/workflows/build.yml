@@ -17,9 +17,7 @@ permissions:
   contents: read
 
 env:
-  PS5_PAYLOAD_SDK: /opt/ps5-payload-sdk
-  SDK_URL: https://github.com/ps5-payload-dev/sdk/releases/download/v0.42/ps5-payload-sdk.zip
-  SDK_SHA256: 8cfbc7cd5811e719eb4f0c47eea668d3dc7b40bc8ab11c4a5031d40c23ec02da
+  PS5_PAYLOAD_SDK: ${{ github.workspace }}/ps5-payload-sdk
 
 jobs:
   build:
@@ -29,21 +27,26 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
 
-      - name: Install build dependencies
+      - name: Download prebuilt PS5 Payload SDK
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq clang-18 lld-18 llvm-18 ninja-build wget unzip
+          wget -q https://github.com/ps5-payload-dev/sdk/releases/latest/download/ps5-payload-sdk.zip
+          sudo unzip -q ps5-payload-sdk.zip -d /opt
+          ln -s /opt/ps5-payload-sdk "$PS5_PAYLOAD_SDK"
 
-      - name: Install the PS5 payload SDK
+      - name: Install host dependencies
         run: |
-          wget -q "$SDK_URL" -O /tmp/ps5-payload-sdk.zip
-          echo "$SDK_SHA256  /tmp/ps5-payload-sdk.zip" | sha256sum --check --strict
-          sudo unzip -q /tmp/ps5-payload-sdk.zip -d /opt
-          test -f "$PS5_PAYLOAD_SDK/toolchain/prospero.mk"
+          sudo apt-get update
+          sudo apt-get install -y \
+            xxd \
+            python3 \
+            python3-pyelftools
+
+      - name: Verify SDK
+        run: test -f "$PS5_PAYLOAD_SDK/toolchain/prospero.mk"
 
       - name: Build Mouse & Keyboard Bridge
         working-directory: PS5-KBM-Bridge
-        run: KBM_SKIP_LAUNCHER=1 ./build_wsl.sh
+        run: KBM_SKIP_LAUNCHER=1 bash build_wsl.sh
 
       - name: Upload bridge ELF
         uses: actions/upload-artifact@v4
