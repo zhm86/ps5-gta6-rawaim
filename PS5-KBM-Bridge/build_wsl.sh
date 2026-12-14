@@ -10,7 +10,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SDK="${PS5_PAYLOAD_SDK:-/opt/ps5-payload-sdk}"
 UPSTREAM="$ROOT/Ghostcontrol-PS5-USB-Controller-Patcher"
 OUT="$ROOT/out"
-VER="$(sed -n 's/^#define KBM_VERSION "\(.*\)"/\1/p' "$ROOT/src/kbm_bridge.c")"
+VER="$(sed -n 's/^#define KBM_VERSION "\(.*\)"/\1/p' "$ROOT/src/kbm_bridge.c" | tr -d '\r')"
 [[ -n "$VER" ]] || { echo "No encuentro KBM_VERSION en src/kbm_bridge.c" >&2; exit 1; }
 TAG="v${VER//./}"          # 0.13 -> v013 (ELF names)
 echo "PS5 KBM Bridge v$VER"
