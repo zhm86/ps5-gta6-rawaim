@@ -23,7 +23,7 @@ static const KeyName NAMES[] = {
     {0x4f,"RIGHT"},{0x50,"LEFT"},{0x51,"DOWN"},{0x52,"UP"},
     {0x53,"NUMLOCK"},{0x54,"KP_SLASH"},{0x55,"KP_STAR"},{0x56,"KP_MINUS"},{0x57,"KP_PLUS"},
     {0x58,"KP_ENTER"},{0x59,"KP1"},{0x5a,"KP2"},{0x5b,"KP3"},{0x5c,"KP4"},{0x5d,"KP5"},
-    {0x5e,"KP6"},{0x5f,"KP7"},{0x60,"KP8"},{0x61,"KP9"},{0x62,"KP0"},{0x63,"KP_DOT"},
+    {0x5e,"KP6"},{0x5f,"KP7"},{0x60,"KP8"},{0x61,"KP9"},{KBM_KEY_KP0,"KP0"},{0x63,"KP_DOT"},
     {0x64,"ISO_BACKSLASH"},{0x65,"MENU"},
     {0xe0,"LCTRL"},{0xe1,"LSHIFT"},{0xe2,"LALT"},{0xe3,"LGUI"},
     {0xe4,"RCTRL"},{0xe5,"RSHIFT"},{0xe6,"RALT"},{0xe7,"RGUI"},
@@ -52,4 +52,4 @@ int kbm_key_from_name(const char *name) {
     return -1;
 }
 
-int kbm_key_reserved(uint8_t code) { return code == KBM_KEY_F6 || code == KBM_KEY_F7 || code == KBM_KEY_F8 || code == KBM_KEY_F9 || code == KBM_KEY_F10 || code == KBM_KEY_F11 || code == KBM_KEY_F12; }
+int kbm_key_reserved(uint8_t code) { return code == KBM_KEY_F6 || code == KBM_KEY_F7 || code == KBM_KEY_KP0 || code == KBM_KEY_F8 || code == KBM_KEY_F9 || code == KBM_KEY_F10 || code == KBM_KEY_F11 || code == KBM_KEY_F12; }

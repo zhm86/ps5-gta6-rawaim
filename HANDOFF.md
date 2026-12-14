@@ -184,7 +184,7 @@ objdump -D -b binary -m i386:x86-64 -M intel --adjust-vma=0x8f6b400 cave.bin
   * Kernel/physical R/W via `proc_cr3` + direct-map `phys_rw` (`<ps5/kernel.h>`).
   * `gta6_rawaim_poll()`: attaches to `PPSA38500`, monitors `frame_hits` (`+0x18`) every 150 ms (`hook_live` detects active gameplay vs pause/menus), and reads `g_camGameplayDirector+0x0c1c` (`in_vehicle`).
   * `gta6_rawaim_auto_state()`: exposes `{in_vehicle, in_menu}` to `inject_thread`, which automatically switches `KbmEngine` between On-Foot, Vehicle (preserving `B` bike/air selection), and Menu/Map (`WASD` = Left Stick) while gating manual `F` mode-toggle (`KbmEngine.auto_layer`) to prevent desyncs.
-  * `gta6_rawaim_update_active()`: enables raw aim iff attached, `hook_live`, `!pointer_mode`, `!mouse_dpad`, `!calib_active`, and `!l1_held` (`Tab` weapon wheel).
+  * `gta6_rawaim_update_active()`: enables raw aim iff attached, `hook_live`, `!pointer_mode`, `!mouse_dpad`, `!calib_active`, and neither `L1` (`Tab`) nor `D-pad left` is held (weapon wheel).
   * `gta6_rawaim_feed()`: runs on USB mouse HID reports (`on_report` in `kbm_bridge.c`) and writes `{total_yaw, total_pitch}` in one 8-byte `phys_rw`.
   * `inject_thread`: forces `pad.rightStick.x = 128; pad.rightStick.y = 128;` while raw aim is active.
   * `gta6_rawaim_shutdown()`: disables raw aim and restores the original 13 bytes at `0x4b97483` on `F12` exit.
@@ -236,7 +236,7 @@ cp out/etaHEN/payloads/ps5-kbm-bridge.elf ../ps5-kbm-bridge-rawaim.elf
 * **KBM Usability Fixes (`gta6.json`, `kbm_bridge.c`, `kbm_keys.c/.h`, `web/index.html`):**
   * Added **`Focus Mode (L3+R3)`** action bound to **`V`** (`layer: "both"`), keeping `Touchpad` (`M`) free for the Map.
   * Added **`F6` Pause / Resume Bridge** (and Web UI `/api/pause` button): disables injection, deletes the virtual DualSense (`scePadVirtualDeviceDeleteDevice`) so a physical DualSense becomes the primary controller when turned on via PS button, and recreates/rebinds it on resume (after turning off the physical DualSense) with zero camera snap.
-  * Added **`F7` Minigame / Stick Mode** (and Web UI `/api/stick` button): pauses Raw Aim (`Mouse = Right Stick`) and forces `WASD = Left Stick` for car hotwiring, pool aiming, fishing, and Chapter 1 pressure-washer (`L2+R2`); pressing `F7` again restores 1:1 Raw Aim and Auto-Layer.
+  * Added **`F7` / numpad `0` Minigame / Stick Mode** (and Web UI `/api/stick` button): pauses Raw Aim (`Mouse = Right Stick`) and forces `WASD = Left Stick` for car hotwiring, pool aiming, fishing, and Chapter 1 pressure-washer (`L2+R2`); pressing either key again restores 1:1 Raw Aim and Auto-Layer.
   * Updated `gta6.json` tips and `README.md` with the in-game **Fishing Option 2** setting note.
 
 ### Released in `v1.1.0`

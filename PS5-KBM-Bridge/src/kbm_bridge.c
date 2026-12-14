@@ -311,7 +311,7 @@ static void capture_cancel(void *u) { (void)u; kbm_capture_cancel(&g_engine); }
 static volatile int g_pointer_notify = -1;   /* -1 none, 0 off, 1 on: shown by the watcher */
 static volatile int g_stick_notify = -1;     /* -1 none, 0 off, 1 on: shown by the watcher */
 static volatile int g_pause_notify = -1;     /* -1 none, 0 off, 1 on: shown by the watcher */
-static int g_stick_mode = 0;                 /* minigame stick mode (F7), guarded by g_lock */
+static int g_stick_mode = 0;                 /* minigame stick mode (F7/KP0), guarded by g_lock */
 static volatile int g_open_settings_req = 0;  /* F11: the watcher opens the settings page */
 static void set_pointer_locked(int on, const char *why) {
     if (g_engine.pointer_mode == on) return;
@@ -519,7 +519,7 @@ static void *inject_thread(void *unused) {
 
         gta6_rawaim_poll(now, is_gta6);
         int raw_on = gta6_rawaim_update_active(is_gta6, ptr_mode, mdpad, calib,
-                                               (f.buttons & KBM_BTN_L1) != 0, stick_mode);
+                                               (f.buttons & (KBM_BTN_L1 | KBM_BTN_LEFT)) != 0, stick_mode);
         int raw_st = gta6_rawaim_status();
         int in_veh = 0, in_menu = 0;
         int auto_ok = gta6_rawaim_auto_state(&in_veh, &in_menu);
@@ -725,7 +725,7 @@ static int reclaim_ifaces(int fd, const HidBootLayout *l, const char *path) {
 typedef struct {
     int owner;               /* worker index */
     unsigned mouse_logged, kb_logged;
-    int f6_was, f7_was, f8_was, f9_was, f10_was, f11_was, f12_was;
+    int f6_was, f7_was, kp0_was, f8_was, f9_was, f10_was, f11_was, f12_was;
 } KbmSinkCtx;
 
 static int on_report(void *user, int kind, const uint8_t *buf, uint32_t len, uint64_t t_ns) {
@@ -776,11 +776,12 @@ static int on_report(void *user, int kind, const uint8_t *buf, uint32_t len, uin
     if (kind == KBM_KIND_KEYBOARD) {
         ++g_win_kb;
         ++g_kb_since_take;
-        int slots = 0, f6 = 0, f7 = 0, f8 = 0, f9 = 0, f10 = 0, f11 = 0, f12 = 0;
+        int slots = 0, f6 = 0, f7 = 0, kp0 = 0, f8 = 0, f9 = 0, f10 = 0, f11 = 0, f12 = 0;
         for (int j = 2; j < 8; ++j) {
             if (buf[j]) ++slots;
             if (buf[j] == KBM_KEY_F6) f6 = 1;
             if (buf[j] == KBM_KEY_F7) f7 = 1;
+            if (buf[j] == KBM_KEY_KP0) kp0 = 1;
             if (buf[j] == KBM_KEY_F8) f8 = 1;
             if (buf[j] == KBM_KEY_F9) f9 = 1;
             if (buf[j] == KBM_KEY_F10) f10 = 1;
@@ -826,9 +827,9 @@ static int on_report(void *user, int kind, const uint8_t *buf, uint32_t len, uin
             else if (!g_resume_req) { g_resume_req = 1; KLOG("F6: turn DualSense off, then resume\n"); }
             pthread_mutex_unlock(&g_lock);
         }
-        if (f7 && !c->f7_was && !KBM_DIAG_ONLY) {
+        if (((f7 && !c->f7_was) || (kp0 && !c->kp0_was)) && !KBM_DIAG_ONLY) {
             pthread_mutex_lock(&g_lock);
-            set_stick_locked(!g_stick_mode, "F7");
+            set_stick_locked(!g_stick_mode, f7 && !c->f7_was ? "F7" : "KP0");
             pthread_mutex_unlock(&g_lock);
         }
         if (f9 && !c->f9_was && !KBM_DIAG_ONLY) {
@@ -840,7 +841,7 @@ static int on_report(void *user, int kind, const uint8_t *buf, uint32_t len, uin
             g_open_settings_req = 1;
             KLOG("F11 pressed: opening settings page in the PS5 browser\n");
         }
-        c->f6_was = f6; c->f7_was = f7; c->f8_was = f8; c->f9_was = f9; c->f10_was = f10; c->f11_was = f11; c->f12_was = f12;
+        c->f6_was = f6; c->f7_was = f7; c->kp0_was = kp0; c->f8_was = f8; c->f9_was = f9; c->f10_was = f10; c->f11_was = f11; c->f12_was = f12;
     } else {
         ++g_win_mouse;
         ++g_mouse_since_take;
@@ -1551,8 +1552,8 @@ static void *watch_thread(void *unused) {
         if (g_stick_notify >= 0) {
             int on = g_stick_notify;
             g_stick_notify = -1;
-            if (on) NOTIFY("%s", kbm_tr("KBM: modo stick/minijuego (mouse/flechas = stick der., WASD = stick izq.). F7 para volver a Raw Aim",
-                                        "KBM: Stick / Minigame mode (mouse/arrows = R-Stick, WASD = L-Stick). F7 to return to Raw Aim"));
+            if (on) NOTIFY("%s", kbm_tr("KBM: modo stick/minijuego (mouse/flechas = stick der., WASD = stick izq.). F7 o KP0 para volver a Raw Aim",
+                                        "KBM: Stick / Minigame mode (mouse/arrows = R-Stick, WASD = L-Stick). F7 or KP0 to return to Raw Aim"));
             else NOTIFY("%s", kbm_tr("KBM: Raw Aim restaurado", "KBM: Raw Aim mode restored"));
         }
         if (g_padoff_notify >= 0) {
