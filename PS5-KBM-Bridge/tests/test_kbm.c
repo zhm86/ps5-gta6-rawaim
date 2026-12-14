@@ -62,6 +62,38 @@ static void test_re2r_defaults(void) {
     assert(f.buttons == KBM_BTN_PS);
 }
 
+static void test_gta6_vehicle_look_and_back(void) {
+    KbmConfig c; kbm_config_defaults(&c);
+    KbmEngine e; kbm_init(&e); load_profile(&e, &c, "gta6");
+    kbm_set_layer(&e, KBM_LAYER_VEHICLE);
+    e.vehicle_lctrl_back = 1;
+    KbmFrame f;
+
+    kb(&e, 0x01, 0, 0);                         /* LCtrl backs out in vehicle menus */
+    kbm_frame(&e, MS(1), &f);
+    assert(f.buttons & KBM_BTN_CIRCLE);
+    kb(&e, 0, 0, 0);
+
+    kb(&e, 0, KBM_KEY_W, 0);                    /* normal vehicle controls */
+    kbm_frame(&e, MS(2), &f);
+    assert(f.buttons & KBM_BTN_R2);
+    assert(f.rx == 128 && f.ry == 128);
+
+    e.wasd_rs = 1;                              /* hold Left Arrow while in a car */
+    kb(&e, 0, KBM_KEY_W, KBM_KEY_D);
+    kbm_frame(&e, MS(3), &f);
+    assert(!(f.buttons & KBM_BTN_R2));
+    assert(f.lx == 128 && f.ly == 128);
+    assert(f.rx > 128 && f.ry < 128);          /* D + W -> right/up */
+
+    kb(&e, 0, 0, 0);                            /* released modifier restores vehicle controls */
+    e.wasd_rs = 0;
+    kb(&e, 0, KBM_KEY_W, 0);
+    kbm_frame(&e, MS(4), &f);
+    assert(f.buttons & KBM_BTN_R2);
+    assert(f.rx == 128 && f.ry == 128);
+}
+
 static void test_requiem_wheel(void) {
     KbmConfig c; kbm_config_defaults(&c);
     KbmEngine e; kbm_init(&e); load_profile(&e, &c, "requiem");
@@ -710,6 +742,7 @@ static void test_xbox_pad(void) {
 int main(void) {
     test_keys();
     test_re2r_defaults();
+    test_gta6_vehicle_look_and_back();
     test_requiem_wheel();
     test_rate_independent_mouse();
     test_ads_and_pointer();

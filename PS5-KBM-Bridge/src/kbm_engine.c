@@ -267,6 +267,8 @@ void kbm_frame(KbmEngine *e, uint64_t t_ns, KbmFrame *o) {
         if (!e->down[c] || e->suppress[c]) continue;
         if (ptr && is_mouse_code(c)) continue;   /* pointer mode owns the mouse */
         if (e->arrows_rs && !ptr && c >= KBM_KEY_RIGHT && c <= KBM_KEY_UP) continue; /* arrows = R-Stick */
+        if (e->wasd_rs && !ptr && (c == KBM_KEY_W || c == KBM_KEY_A ||
+                                   c == KBM_KEY_S || c == KBM_KEY_D)) continue;
         mask |= tab[c];
     }
     if (ptr) {
@@ -279,6 +281,8 @@ void kbm_frame(KbmEngine *e, uint64_t t_ns, KbmFrame *o) {
     }
 
     o->buttons = (uint32_t)(mask & 0xffffffffu);
+    if (e->vehicle_lctrl_back && !ptr && kbm_is_down(e, KBM_KEY_LCTRL))
+        o->buttons |= KBM_BTN_CIRCLE;
     if (o->buttons & KBM_BTN_L2) o->l2 = 255;
     if (o->buttons & KBM_BTN_R2) o->r2 = 255;
 
@@ -342,6 +346,15 @@ void kbm_frame(KbmEngine *e, uint64_t t_ns, KbmFrame *o) {
     if (e->arrows_rs) {                                /* minigames: arrows hold the right stick */
         int ax = kbm_is_down(e, KBM_KEY_RIGHT) - kbm_is_down(e, KBM_KEY_LEFT);
         int ay = kbm_is_down(e, KBM_KEY_DOWN) - kbm_is_down(e, KBM_KEY_UP);
+        if (ax || ay) {
+            int aamp = (ax && ay) ? 90 : 127;
+            o->rx = (uint8_t)(128 + aamp * ax);
+            o->ry = (uint8_t)(128 + aamp * ay);
+        }
+    }
+    if (e->wasd_rs) {
+        int ax = kbm_is_down(e, KBM_KEY_D) - kbm_is_down(e, KBM_KEY_A);
+        int ay = kbm_is_down(e, KBM_KEY_S) - kbm_is_down(e, KBM_KEY_W);
         if (ax || ay) {
             int aamp = (ax && ay) ? 90 : 127;
             o->rx = (uint8_t)(128 + aamp * ax);

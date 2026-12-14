@@ -502,28 +502,37 @@ static void *inject_thread(void *unused) {
         ScePadData pad;
         uint64_t now = mono_ns(), evt;
         pthread_mutex_lock(&g_lock);
-        kbm_frame(&g_engine, now, &f);
-        kbm_pad_merge(&f, &g_pad);               /* Xbox controller on top of keyboard/mouse */
-        /* PS leaves the browser: hand the mouse back to the camera */
-        if (g_engine.pointer_mode && (f.buttons & KBM_BTN_PS)) set_pointer_locked(0, "PS button");
         int is_gta6 = (strcmp(g_rt.title, "PPSA38500") == 0);
-        int ptr_mode = g_engine.pointer_mode;
         int stick_mode = g_stick_mode;
+        pthread_mutex_unlock(&g_lock);
+
+        gta6_rawaim_poll(now, is_gta6);
+        int in_veh = 0, in_menu = 0;
+        int auto_ok = gta6_rawaim_auto_state(&in_veh, &in_menu);
+        static int prev_in_veh = -1, prev_force_foot = -1, saved_veh_layer = KBM_LAYER_VEHICLE;
+        pthread_mutex_lock(&g_lock);
+        int ptr_mode = g_engine.pointer_mode;
+        stick_mode = g_stick_mode;
         int mdpad = g_engine.map.mouse_dpad;
         int calib = g_engine.calib_active;
         int r_sens = g_engine.map.sens, r_yratio = g_engine.map.yratio;
         int r_ads = g_engine.map.ads_pct, r_invy = g_engine.map.invert_y;
+        g_engine.wasd_rs = is_gta6 && auto_ok && !g_overlay && g_engine.map.has_layers &&
+                           in_veh && !in_menu && !stick_mode && !ptr_mode &&
+                           kbm_is_down(&g_engine, KBM_KEY_LEFT);
+        g_engine.vehicle_lctrl_back = is_gta6 && auto_ok && !g_overlay &&
+                                      g_engine.map.has_layers && in_veh && !stick_mode && !ptr_mode;
+        kbm_frame(&g_engine, now, &f);
+        kbm_pad_merge(&f, &g_pad);               /* Xbox controller on top of keyboard/mouse */
+        /* PS leaves the browser: hand the mouse back to the camera */
+        if (g_engine.pointer_mode && (f.buttons & KBM_BTN_PS)) set_pointer_locked(0, "PS button");
         evt = g_pending_evt_ns;
         g_pending_evt_ns = 0;
         pthread_mutex_unlock(&g_lock);
 
-        gta6_rawaim_poll(now, is_gta6);
         int raw_on = gta6_rawaim_update_active(is_gta6, ptr_mode, mdpad, calib,
                                                (f.buttons & (KBM_BTN_L1 | KBM_BTN_LEFT)) != 0, stick_mode);
         int raw_st = gta6_rawaim_status();
-        int in_veh = 0, in_menu = 0;
-        int auto_ok = gta6_rawaim_auto_state(&in_veh, &in_menu);
-        static int prev_in_veh = -1, prev_force_foot = -1, saved_veh_layer = KBM_LAYER_VEHICLE;
         pthread_mutex_lock(&g_lock);
         g_rt.gta6_rawaim = raw_st;
         int use_auto = is_gta6 && auto_ok && !g_overlay && g_engine.map.has_layers;

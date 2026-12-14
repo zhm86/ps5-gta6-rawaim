@@ -87,6 +87,8 @@ typedef struct {
     int layer;               /* KBM_LAYER_FOOT / KBM_LAYER_VEHICLE */
     int auto_layer;          /* 1 = live-memory auto-layer owns foot/vehicle (ignore F toggle) */
     int arrows_rs;           /* 1 = minigame stick mode: arrow keys drive the right stick (held, full tilt) */
+    int wasd_rs;             /* 1 = temporary GTA VI vehicle look mode: WASD drive the right stick */
+    int vehicle_lctrl_back;  /* 1 = GTA VI vehicle mode: LCtrl also presses Back */
     /* mouse_dpad: accumulated counts and the current D-pad step */
     int32_t dpad_ax, dpad_ay;
     uint64_t dpad_last_move, dpad_until, dpad_next;

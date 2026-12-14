@@ -24,7 +24,7 @@ int sceKernelGetAppInfo(pid_t pid, void *info);
 
 #define GTA6_TITLE_ID     "PPSA38500"
 #define GTA6_HOOK_RVA     0x04b97483ull
-#define GTA6_CAVE_RVA     0x08f6a000ull
+#define GTA6_CAVE_RVA     0x08f6b400ull
 #define GTA6_STATE_RVA    0x0e7c2100ull
 #define GTA6_CAM_DIR_RVA  0x0adb8a30ull
 #define GTA6_DIR_INVEH_OFF 0x0c1cull
